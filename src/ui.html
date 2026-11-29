@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpiceGuard</title>
+<style>
+  /* Palette lifted from Spicetify's Comfy theme (color.ini) */
+  :root {
+    --text:#ffffff; --sub:#b9bbbe;
+    --main:#23283d; --elev:#32364a; --trans:#1e2233; --sidebar:#1e2233; --player:#101320;
+    --hl:#45495b; --hl-elev:#383d50;
+    --btn:#7289da; --btn-active:#5c6fb1; --btn-off:#4b588c;
+    --green:#1ed760; --red:#d25050; --amber:#e0a44a;
+    --radius:12px;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--trans); color:var(--text);
+    font:14px/1.5 system-ui,"Inter","Segoe UI",sans-serif;
+    padding:22px 26px 40px;
+  }
+  .wrap { max-width:1180px; margin:0 auto; }
+
+  header { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
+  .brand { font-size:19px; font-weight:600; letter-spacing:.2px; }
+  .brand b { color:var(--btn); font-weight:700; }
+  .brand small { display:block; font-size:11px; color:var(--sub); font-weight:400; letter-spacing:.06em; text-transform:uppercase; }
+  .spacer { flex:1; }
+
+  .account { display:flex; align-items:center; gap:10px; background:var(--main); border:1px solid var(--hl);
+             border-radius:999px; padding:5px 14px 5px 5px; }
+  .account .ava { width:32px; height:32px; border-radius:50%; background:var(--btn); color:#fff;
+                  display:grid; place-items:center; font-weight:700; font-size:12px; overflow:hidden; }
+  .account .ava img { width:100%; height:100%; object-fit:cover; }
+  .account .who { line-height:1.15; }
+  .account .who b { font-size:13px; }
+  .account .who span { display:block; font-size:10.5px; color:var(--sub); }
+
+  .iconbtn { background:var(--main); border:1px solid var(--hl); color:var(--text); border-radius:10px;
+             padding:9px 12px; cursor:pointer; font:inherit; }
+  .iconbtn:hover { border-color:var(--btn); }
+
+  .metrics { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:18px; }
+  .m { background:var(--main); border:1px solid var(--hl); border-radius:var(--radius); padding:12px 14px; }
+  .m .k { font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:var(--sub); }
+  .m .v { font-size:15px; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .m .v.mono { font-family:ui-monospace,"JetBrains Mono",monospace; font-size:13px; }
+  #mSpotify { color:var(--green); }
+  #mSpicetify { color:#a8b8f0; }
+  #mSnaps { color:#a8b8f0; }
+  .ok { color:var(--green); } .warn { color:var(--amber); } .bad { color:var(--red); } .dim { color:var(--sub); }
+
+  .grid { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; align-items:start; }
+  .panel { background:var(--main); border:1px solid var(--hl); border-radius:var(--radius); padding:16px; }
+  .panel h2 { margin:0 0 12px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--sub); font-weight:600; }
+  .panel h2 .count { color:var(--text); }
+
+  .seg { display:flex; gap:0; background:var(--player); border:1px solid var(--hl); border-radius:10px; overflow:hidden; margin-bottom:12px; }
+  .seg button { flex:1; background:transparent; border:0; border-right:1px solid var(--hl); color:var(--sub);
+                padding:9px 6px; font:inherit; font-size:12.5px; cursor:pointer; }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--btn); color:#fff; font-weight:600; }
+  .seg button:hover:not(.on) { background:var(--elev); color:var(--text); }
+
+  .checks { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; margin-bottom:14px; }
+  label.chk .n { color:#8f95a8; font-size:11px; }
+  label.chk { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--sub); cursor:pointer; }
+  label.chk input { accent-color:var(--btn); width:15px; height:15px; }
+  label.chk.disabled { color:#8f95a8; cursor:default; }
+  label.chk.disabled input { opacity:.75; }
+
+  .field { display:flex; gap:8px; margin-bottom:12px; }
+  input[type=text] {
+    flex:1; background:var(--player); border:1px solid var(--hl); color:var(--text);
+    border-radius:9px; padding:9px 11px; font:inherit; font-size:13px;
+  }
+  input[type=text]:focus { outline:none; border-color:var(--btn); }
+  input::placeholder { color:#6b7186; }
+
+  .row { display:flex; gap:9px; flex-wrap:wrap; }
+  button.act {
+    background:var(--btn); color:#fff; border:1px solid transparent; border-radius:9px;
+    padding:9px 15px; font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  button.act:hover:not(:disabled) { background:var(--btn-active); }
+  button.act.ghost { background:var(--elev); border-color:var(--hl); color:var(--text); font-weight:500; }
+  button.act.ghost:hover:not(:disabled) { border-color:var(--btn); background:var(--hl-elev); }
+  button.act.danger { background:transparent; border-color:#71404a; color:#f08a97; font-weight:500; }
+  button.act.danger:hover:not(:disabled) { background:#3a2229; border-color:var(--red); }
+  button:disabled { opacity:.42; cursor:default; }
+
+  .preview { font-family:ui-monospace,monospace; font-size:12px; color:var(--sub); margin:0 0 12px; }
+  .preview b { color:var(--green); font-weight:600; }
+
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-weight:500; color:var(--sub); font-size:10.5px; letter-spacing:.08em;
+       text-transform:uppercase; padding:7px 8px; border-bottom:1px solid var(--hl); }
+  td { padding:10px 8px; border-bottom:1px solid #2a2f42; vertical-align:middle; }
+  td.mono { font-family:ui-monospace,monospace; font-size:12px; }
+  #rows td:nth-child(1), #rows td:nth-child(3), #rows td:nth-child(5), #rows td:nth-child(6) { white-space:nowrap; }
+  .badge { font-size:10px; padding:2px 8px; border-radius:99px; letter-spacing:.05em; text-transform:uppercase;
+           border:1px solid var(--hl); color:var(--sub); }
+  .badge.full { border-color:#3f6b52; color:var(--green); }
+  .badge.config { border-color:#3f4f6b; color:#8ea9e8; }
+  .badge.state { border-color:#5d4a6b; color:#c79ae8; }
+  .badge.custom { border-color:#6b5a3f; color:var(--amber); }
+  .badge.legacy { border-color:var(--hl); color:var(--sub); }
+  .tiny { font-size:11px; color:var(--sub); }
+  .rbtn { background:var(--elev); border:1px solid var(--hl); color:var(--text); border-radius:7px;
+          padding:5px 9px; font:inherit; font-size:11.5px; cursor:pointer; }
+  .rbtn:hover { border-color:var(--btn); }
+  .rbtn.del { color:#f08a97; }
+  .rbtn.del:hover { border-color:var(--red); }
+
+  .stor { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #2a2f42; font-size:12.5px; }
+  .stor:last-child { border-bottom:0; }
+  .stor .nm { min-width:120px; }
+  .stor .pt { flex:1; font-family:ui-monospace,monospace; font-size:11px; color:var(--sub);
+              overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .stor .sz { color:var(--sub); font-variant-numeric:tabular-nums; font-size:11.5px; min-width:64px; text-align:right; }
+
+  .themes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { font-size:11.5px; padding:3px 9px; border-radius:99px; background:var(--player);
+          border:1px solid var(--hl); color:var(--sub); }
+  .chip.on { border-color:var(--btn); color:#fff; background:var(--btn-active); }
+
+  pre {
+    background:var(--player); border:1px solid var(--hl); border-radius:10px; padding:12px;
+    font:12px/1.5 ui-monospace,"JetBrains Mono",monospace; max-height:230px; overflow:auto;
+    white-space:pre-wrap; margin:0; color:var(--sub);
+  }
+
+  [data-tip] { position:relative; }
+  [data-tip]:hover::after, [data-tip]:focus-visible::after {
+    content:attr(data-tip); position:absolute; left:0; top:calc(100% + 8px); z-index:40;
+    width:max-content; max-width:330px; background:var(--elev); border:1px solid var(--hl);
+    border-radius:9px; padding:8px 10px; font-size:12px; line-height:1.45; color:var(--text);
+    box-shadow:0 12px 30px rgba(0,0,0,.55); font-weight:400; letter-spacing:0; text-transform:none;
+    white-space:normal; pointer-events:none;
+  }
+
+  dialog {
+    background:var(--main); color:var(--text); border:1px solid var(--hl); border-radius:14px;
+    padding:20px; width:min(560px,92vw);
+  }
+  dialog::backdrop { background:rgba(10,12,20,.72); }
+  dialog h3 { margin:0 0 14px; font-size:14px; }
+  dialog .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--sub); margin:12px 0 5px; }
+  dialog .note { font-size:11.5px; color:var(--sub); margin-top:4px; }
+  .toast { position:fixed; right:22px; bottom:22px; background:var(--elev); border:1px solid var(--hl);
+           border-radius:10px; padding:11px 15px; opacity:0; transform:translateY(8px); transition:.18s; z-index:60; }
+  .toast.show { opacity:1; transform:none; }
+
+  @media (max-width:980px) { .metrics { grid-template-columns:repeat(3,1fr); } .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><b>Spice</b>Guard<small>backup · version guard · v<span id="ver">—</span></small></div>
+    <div class="spacer"></div>
+    <div class="account" id="acct" data-tip="Account label used in snapshot names. Set it in Settings; Spotify does not expose your display name to local pages.">
+      <div class="ava" id="ava"><span id="ini">–</span></div>
+      <div class="who"><b id="who">—</b><span>profile</span></div>
+    </div>
+    <button class="iconbtn" id="btnChangelog" data-tip="What changed in each version — rendered from CHANGELOG.md, the same source the GitHub release notes use.">Changelog</button>
+    <button class="iconbtn" id="btnSettings" data-tip="Profile name, avatar, backup folder, default preset.">Settings</button>
+  </header>
+
+  <div class="metrics">
+    <div class="m"><div class="k">Spotify</div><div class="v mono" id="mSpotify">—</div></div>
+    <div class="m"><div class="k">Spicetify</div><div class="v mono" id="mSpicetify">—</div></div>
+    <div class="m"><div class="k">Supported</div><div class="v mono" id="mRange">—</div></div>
+    <div class="m"><div class="k">Auto-update</div><div class="v" id="mFrozen">—</div></div>
+    <div class="m"><div class="k">Snapshots</div><div class="v" id="mSnaps">—</div></div>
+    <div class="m"><div class="k">Backup size</div><div class="v" id="mSize">—</div></div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>New snapshot</h2>
+      <div class="seg" id="seg">
+        <button data-preset="full"   data-tip="Config file + extensions + themes + custom apps + prefs + Local Storage + IndexedDB. Everything needed to rebuild the setup; Spicetify's own install is left out because a reinstall reproduces it.">Full</button>
+        <button data-preset="config" data-tip="Files only: config-xpui.ini, extensions, themes, custom apps. No plugin settings, no prefs.">Config</button>
+        <button data-preset="state"  data-tip="Plugin state only: Local Storage + IndexedDB. No files, no prefs.">State</button>
+        <button data-preset="custom" data-tip="Pick exactly what goes in using the checkboxes below.">Custom</button>
+      </div>
+
+      <div class="checks" id="checks">
+        <label class="chk" data-tip="config-xpui.ini — which extensions/apps are enabled, theme, colour scheme. Without it nothing loads.">
+          <input type="checkbox" value="configfile" checked> Config file</label>
+        <label class="chk" data-tip="Your extensions: Drift, Genres, Syncify, LibX-Reborn, Where-Now-Playing.">
+          <input type="checkbox" value="extensions" checked> Extensions <span class="n" id="nExt"></span></label>
+        <label class="chk" data-tip="Installed themes, including Comfy.">
+          <input type="checkbox" value="themes" checked> Themes <span class="n" id="nTheme"></span></label>
+        <label class="chk" data-tip="Custom apps: Fresh Beatz, listening-stats, combined-playlists, Marketplace, lyrics-plus.">
+          <input type="checkbox" value="apps" checked> Custom apps <span class="n" id="nApp"></span></label>
+        <label class="chk" data-tip="The dot folder: Spicetify's own install (stock apps, jsHelper, css-map). Reproducible by reinstalling the recorded version, so it is opt-in. The 11 MB binary is never copied, and enabled items that live only there (lyrics-plus) are captured by Custom apps anyway.">
+          <input type="checkbox" value="runtime"> Spicetify runtime</label>
+        <label class="chk" data-tip="Spotify client prefs. The encrypted saved_credentials blob is stripped.">
+          <input type="checkbox" value="prefs" checked> Spotify prefs</label>
+        <label class="chk" data-tip="Browser-profile localStorage: every Spicetify.LocalStorage key (plugin settings).">
+          <input type="checkbox" value="localstorage" checked> Local Storage</label>
+        <label class="chk" data-tip="Browser-profile IndexedDB: Marketplace DB, Syncify DB, listening-stats history.">
+          <input type="checkbox" value="indexeddb" checked> IndexedDB</label>
+      </div>
+
+      <div class="field">
+        <input type="text" id="note" placeholder="Note (optional) — e.g. before theme experiment" maxlength="120">
+      </div>
+      <p class="preview">will be saved as <b id="namePreview">—</b></p>
+      <div class="row">
+        <button class="act" id="btnBackup" data-tip="Runs the snapshot now. Does not touch Spotify; safe while it is running.">Back up now</button>
+        <button class="act ghost" id="btnFreeze" data-tip="flatpak mask — the actual block. Nothing is deleted or downgraded.">Freeze updates</button>
+        <button class="act ghost" id="btnUnfreeze" data-tip="Allowed again: Spotify may update past what Spicetify supports.">Unfreeze updates</button>
+        <button class="act ghost" id="btnUpdate" data-tip="Unfreeze → flatpak update → roll back if above the ceiling → re-freeze → re-apply Spicetify. Spotify must be closed for the patch step.">Guarded update</button>
+        <button class="act ghost" id="btnVerify" data-tip="Checks every plugin storage key against the live store and the newest snapshot, plus each archive's sha256.">Verify</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Storage</h2>
+      <div id="storage"></div>
+      <h2 style="margin-top:16px">Themes <span class="count" id="themeCount"></span></h2>
+      <div class="tiny" id="inv">—</div>
+      <div class="tiny">active: <b id="themeNow">—</b> · scheme: <span id="schemeNow">—</span></div>
+      <div class="themes" id="themes"></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:14px">
+    <h2>Snapshots <span class="count" id="snapCount"></span></h2>
+    <table>
+      <thead><tr>
+        <th>Name</th><th>Type</th><th>Created</th><th>Contents</th><th>Files</th><th>Size</th><th style="text-align:right">Actions</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="tiny" id="noSnaps" style="padding:12px 0">No snapshots yet.</div>
+  </section>
+
+  <section class="panel" style="margin-top:14px">
+    <h2>Activity</h2>
+    <pre id="log">idle</pre>
+  </section>
+
+  <footer class="tiny" id="meta" style="margin-top:12px;line-height:1.7"></footer>
+</div>
+
+<dialog id="dlgLog" style="width:min(720px,94vw)">
+  <h3 style="display:flex;justify-content:space-between;align-items:center">
+    <span>Changelog</span><span class="tiny" id="logVer"></span>
+  </h3>
+  <div id="logBody" style="max-height:60vh;overflow:auto"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px">
+    <button class="act ghost" id="dlgLogClose">Close</button>
+  </div>
+</dialog>
+
+<dialog id="dlg">
+  <h3>Settings</h3>
+  <div class="lbl">Profile name</div>
+  <input type="text" id="sProfile" maxlength="40">
+  <div class="note">Used in snapshot names: <span class="tiny" id="sPreview">—</span></div>
+
+  <div class="lbl">Avatar image (optional, absolute path)</div>
+  <input type="text" id="sAvatar" placeholder="/path/to/avatar.png">
+  <div class="note">Displayed in the header. Without it you get initials.</div>
+
+  <div class="lbl">Backup folder</div>
+  <input type="text" id="sDir">
+  <div class="note">Data first, on the same disk by default. Change it to put snapshots on another drive.</div>
+
+  <div class="lbl">Default preset</div>
+  <input type="text" id="sPreset" placeholder="full | config | state">
+
+  <div class="row" style="justify-content:flex-end;margin-top:18px">
+    <button class="act ghost" id="dlgCancel">Cancel</button>
+    <button class="act" id="dlgSave">Save</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const GROUPS = ["configfile", "extensions", "themes", "apps", "runtime", "prefs", "localstorage", "indexeddb"];
+let state = { preset: "full" };
+
+function bytesHuman(n) {
+  if (!n) return "0 B";
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return Math.round(n / 1024) + " KB";
+  if (n < 1073741824) return (n / 1048576).toFixed(1) + " MB";
+  return (n / 1073741824).toFixed(2) + " GB";
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok || !data || data.ok === false) {
+    throw new Error(data && data.error ? data.error : `HTTP ${res.status} from ${path}`);
+  }
+  return data;
+}
+const setLog = (lines) => { $("log").textContent = (lines && lines.length ? lines.join("\n") : "idle"); };
+let toastTimer;
+function toast(msg, bad) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.borderColor = bad ? "var(--red)" : "var(--green)";
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function busy(on) { for (const b of document.querySelectorAll("button")) b.disabled = on; }
+
+// ---- rendering -----------------------------------------------------------
+function renderAccount(a) {
+  $("who").textContent = a.name || "—";
+  $("ini").textContent = a.initials || "–";
+  if (a.avatar) {
+    const img = new Image();
+    img.onload = () => { $("ava").innerHTML = ""; $("ava").appendChild(img); };
+    img.src = "/api/avatar?t=" + Date.now();
+  }
+  $("acct").dataset.tip = `Snapshot prefix: ${a.profile_name || a.name}` +
+    (a.spotify_id ? ` · Spotify id ${String(a.spotify_id).slice(0, 6)}…` : "");
+}
+
+function renderStorage(rows) {
+  const host = $("storage");
+  host.innerHTML = "";
+  for (const r of rows) {
+    const el = document.createElement("div");
+    el.className = "stor";
+    el.innerHTML = `
+      <span class="nm">${esc(r.label)}</span>
+      <span class="pt" title="${esc(r.path)}">${esc(r.path.replace(/^\/home\/[^/]+/, "~"))}</span>
+      <span class="sz">${bytesHuman(r.bytes)}</span>
+      <button class="rbtn" data-open="${esc(r.key)}" data-tip="Open this folder in the file manager">open</button>`;
+    host.appendChild(el);
+  }
+  for (const b of host.querySelectorAll("[data-open]")) {
+    b.onclick = () => post("/api/reveal", { key: b.dataset.open });
+  }
+}
+
+function renderThemes(t) {
+  $("themeCount").textContent = t.themes.length ? `(${t.themes.length})` : "";
+  const inv = window.__inventory || {};
+  $("nExt").textContent = inv.extensions_on_disk ? `(${inv.extensions_on_disk})` : "";
+  $("nTheme").textContent = t.themes.length ? `(${t.themes.length})` : "";
+  $("nApp").textContent = inv.apps_captured ? `(${inv.apps_captured})` : "";
+  $("inv").textContent = `${(inv.extensions_enabled || []).length} extensions enabled · ${(inv.custom_apps || []).length} custom apps · ${(inv.extensions_on_disk || 0)} js on disk`;
+  $("themeNow").textContent = t.current || "—";
+  $("schemeNow").textContent = t.scheme || "—";
+  const host = $("themes");
+  host.innerHTML = "";
+  for (const name of t.themes) {
+    const c = document.createElement("span");
+    c.className = "chip" + (name === t.current ? " on" : "");
+    c.textContent = name;
+    host.appendChild(c);
+  }
+}
+
+function renderBackups(list) {
+  $("snapCount").textContent = list.length ? `(${list.length})` : "";
+  $("noSnaps").style.display = list.length ? "none" : "block";
+  const tbody = $("rows");
+  tbody.innerHTML = "";
+  for (const b of list) {
+    const when = b.created ? new Date(b.created).toLocaleString() : "—";
+    const groups = (b.groups && b.groups.length) ? b.groups.join(", ") : (b.has_web_state ? "config + state" : "config");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="mono">${esc(b.id)}</td>
+      <td><span class="badge ${esc(b.preset || "legacy")}">${esc(b.preset || "legacy")}</span></td>
+      <td class="tiny">${esc(when)}</td>
+      <td class="tiny">${esc(groups)}${b.spotify ? ` · Spotify ${esc(b.spotify)}` : ""}</td>
+      <td>${b.files}</td>
+      <td>${bytesHuman(b.bytes)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="rbtn" data-restore="${esc(b.id)}" data-tip="Replace the live setup with this snapshot. Current state is copied to rollback/ first.">Restore</button>
+        <button class="rbtn del" data-del="${esc(b.id)}" data-tip="Delete this snapshot from disk. Cannot be undone.">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+  for (const btn of tbody.querySelectorAll("[data-restore]")) btn.onclick = () => restore(btn.dataset.restore);
+  for (const btn of tbody.querySelectorAll("[data-del]")) btn.onclick = () => del(btn.dataset.del);
+}
+
+function renderAll(s) {
+  $("ver").textContent = s.version || "—";
+  $("mSpotify").textContent = s.spotify.version || "not installed";
+  $("mSpicetify").textContent = s.spicetify.version || "unknown";
+  $("mRange").textContent = `${s.range.min} → ${s.range.max}`;
+  $("mRange").className = "v mono " + (s.compatibility === "ok" ? "ok" : "warn");
+  $("mRange").title = s.range.source;
+  $("mFrozen").textContent = s.masked ? "Frozen" : "Enabled";
+  $("mFrozen").className = "v " + (s.masked ? "ok" : "warn");
+  $("mSnaps").textContent = s.backups.length;
+  const total = s.backups.reduce((n, b) => n + (b.bytes || 0), 0);
+  $("mSize").textContent = bytesHuman(total);
+
+  renderAccount(s.account);
+  renderStorage(s.storage || []);
+  renderThemes(s.themes || { themes: [] });
+  renderBackups(s.backups || []);
+
+  $("btnFreeze").disabled = s.masked;
+  $("btnUnfreeze").disabled = !s.masked;
+  $("btnUpdate").disabled = false;
+  updatePreview();
+}
+
+// ---- preset / selection --------------------------------------------------
+function selectedGroups() { return GROUPS.filter((g) => document.querySelector(`#checks input[value="${g}"]`).checked); }
+function setChecks(groups) {
+  // Never disabled: unticking one box simply drops you into Custom.
+  for (const cb of document.querySelectorAll("#checks input")) cb.checked = groups.includes(cb.value);
+}
+function updatePreview() {
+  const st = window.__settings || { profile_name: window.__account?.name || "profile" };
+  const today = new Date().toISOString().slice(0, 10);
+  const type = state.preset === "custom" ? "custom" : state.preset;
+  $("namePreview").textContent = `${st.profile_name || "profile"}-${today}-${type}`;
+}
+function setPreset(p) {
+  state.preset = p;
+  for (const b of document.querySelectorAll("#seg button")) b.classList.toggle("on", b.dataset.preset === p);
+  if (p === "custom") setChecks(selectedGroups().length ? selectedGroups() : GROUPS.filter((g) => g !== "runtime"));
+  else if (p === "full") setChecks(["configfile", "extensions", "themes", "apps", "prefs", "localstorage", "indexeddb"]);
+  else if (p === "config") setChecks(["configfile", "extensions", "themes", "apps"]);
+  else if (p === "state") setChecks(["localstorage", "indexeddb"]);
+}
+
+// ---- actions -------------------------------------------------------------
+async function refresh() {
+  const s = await api("/api/status");
+  window.__settings = s.settings;
+  window.__account = s.account;
+  window.__inventory = s.inventory;
+  renderAll(s);
+  $("meta").innerHTML =
+    `range source: ${esc(s.range.source)} &nbsp;·&nbsp; backups: ${esc((s.settings.backup_dir || "").replace(/^\/home\/[^/]+/, "~"))} ` +
+    `&nbsp;·&nbsp; v${esc(s.version)} build ${esc(s.server.build)} pid ${s.server.pid} &nbsp;·&nbsp; data ${esc(s.data_dir.replace(/^\/home\/[^/]+/, "~"))}`;
+  return s;
+}
+
+async function post(url, body) {
+  busy(true);
+  setLog(["working…"]);
+  try {
+    const r = await api(url, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}),
+    });
+    setLog(r.log || ["done"]);
+    toast("done");
+    await refresh();
+    return r;
+  } catch (e) {
+    setLog([String(e.message || e)]);
+    toast(String(e.message || e), true);
+  } finally { busy(false); }
+}
+
+async function restore(id) {
+  if (!confirm(`Restore ${id}?\n\nSpotify must be closed — its Local Storage and IndexedDB are locked while it runs.\nCurrent state is copied to rollback/ first.`)) return;
+  await post("/api/restore", { id });
+}
+async function del(id) {
+  if (!confirm(`Delete snapshot ${id}?\n\nThis removes the archive from disk and cannot be undone.`)) return;
+  await post("/api/delete", { id });
+}
+
+$("seg").onclick = (e) => { const b = e.target.closest("button[data-preset]"); if (b) { setPreset(b.dataset.preset); updatePreview(); } };
+$("checks").onchange = () => { setPreset("custom"); };
+$("btnBackup").onclick = () => post("/api/backup", {
+  note: $("note").value.trim(), preset: state.preset === "custom" ? null : state.preset,
+  groups: selectedGroups(),
+});
+$("btnFreeze").onclick = () => post("/api/freeze");
+$("btnUnfreeze").onclick = () => { if (!confirm("Unfreeze lets Spotify update past Spicetify's supported range.\n\nContinue?")) return; post("/api/unfreeze"); };
+$("btnUpdate").onclick = () => { if (!confirm("Guarded update: unfreeze → update → roll back if above the ceiling → re-freeze.\n\nContinue?")) return; post("/api/update"); };
+$("btnVerify").onclick = async () => {
+  busy(true); setLog(["probing stores and archives…"]);
+  try {
+    const v = await api("/api/verify");
+    const rows = v.rows || [], notSet = v.not_set || [], ar = v.archives || [];
+    const lines = [
+      `snapshot checked : ${v.compared_to || "none"}`,
+      `stores           : ${(v.stores || []).map((x) => x.label).join(", ") || "none"}`,
+      `keys declared    : ${rows.length}   written now: ${rows.filter((r) => r.in_live).length}   never written: ${notSet.length}`,
+      "",
+      ...rows.filter((r) => r.in_live).map((r) => `${r.in_backup ? "ok " : "GAP"} ${r.key.padEnd(26)} ${r.defined_in[0] || ""}`),
+      "",
+      `archives         : ${ar.filter((a) => a.ok).length}/${ar.length} hash-verified`,
+      ...ar.map((a) => `${a.ok ? "ok " : "BAD"} ${a.id}  ${a.files ?? "?"} files${a.has_browser_store ? "" : "  ⚠ no Browser Local Storage"}`),
+    ];
+    if ((v.missing_backup || []).length) lines.push("", "REAL GAP: " + v.missing_backup.join(", "));
+    else lines.push("", "no gaps: everything that exists on disk is inside that snapshot.");
+    setLog(lines);
+    toast((v.missing_backup || []).length ? "gap found" : "coverage verified", (v.missing_backup || []).length > 0);
+  } catch (e) { setLog([String(e.message || e)]); toast("verify failed", true); }
+  finally { busy(false); }
+};
+
+// ---- settings dialog -----------------------------------------------------
+$("btnSettings").onclick = () => {
+  const s = window.__settings || {};
+  $("sProfile").value = s.profile_name || "";
+  $("sAvatar").value = s.avatar || "";
+  $("sDir").value = s.backup_dir || "";
+  $("sPreset").value = s.default_preset || "full";
+  $("sPreview").textContent = `${s.profile_name || "profile"}-${new Date().toISOString().slice(0, 10)}-full`;
+  $("dlg").showModal();
+};
+$("sProfile").oninput = () => {
+  $("sPreview").textContent = `${$("sProfile").value || "profile"}-${new Date().toISOString().slice(0, 10)}-full`;
+};
+$("dlgCancel").onclick = () => $("dlg").close();
+$("dlgSave").onclick = async () => {
+  const body = {
+    profile_name: $("sProfile").value.trim(),
+    avatar: $("sAvatar").value.trim(),
+    backup_dir: $("sDir").value.trim(),
+    default_preset: $("sPreset").value.trim().toLowerCase(),
+  };
+  $("dlg").close();
+  await post("/api/settings", body);
+};
+
+// ---- changelog -----------------------------------------------------------
+$("btnChangelog").onclick = async () => {
+  try {
+    const d = await api("/api/changelog");
+    $("logVer").textContent = `${d.versions.length} version${d.versions.length === 1 ? "" : "s"}`;
+    $("logBody").innerHTML = d.versions.map((v) => `
+      <div style="margin-bottom:16px">
+        <div style="display:flex;gap:8px;align-items:baseline">
+          <b>${esc(v.version)}</b><span class="tiny">${esc(v.date)}</span>
+        </div>
+        ${Object.entries(v.sections).map(([name, items]) => `
+          <div class="tiny" style="margin:6px 0 2px;color:#a8b8f0">${esc(name)}</div>
+          <ul style="margin:0;padding-left:18px">${items.map((i) => `<li class="tiny" style="color:var(--text)">${esc(i)}</li>`).join("")}</ul>
+        `).join("")}
+      </div>`).join("");
+    $("dlgLog").showModal();
+  } catch (e) { toast("changelog unavailable: " + e.message, true); }
+};
+$("dlgLogClose").onclick = () => $("dlgLog").close();
+
+// ---- boot ----------------------------------------------------------------
+(async () => {
+  try { await api("/api/health"); }
+  catch (e) {
+    setLog(["this page is talking to an older SpiceGuard server: " + e.message,
+            "close the tab and start SpiceGuard again so it restarts the server."]);
+    toast("server is out of date — reopen SpiceGuard", true);
+  }
+})();
+
+setPreset("full");
+refresh()
+  .then((s) => { setPreset(s.settings?.default_preset === "custom" ? "full" : (s.settings?.default_preset || "full")); updatePreview(); })
+  .catch((e) => { setLog(["status failed: " + e.message]); toast(e.message, true); });
+</script>
+</body>
+</html>

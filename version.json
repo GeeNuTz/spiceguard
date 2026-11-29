@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "date": "2026-11-29",
+  "url": "https://github.com/GeeNuTz/spiceguard",
+  "notes": "First release: version guard for Spotify/Spicetify, snapshot backup with presets, per-key coverage verification."
+}
