@@ -4,6 +4,14 @@ All notable changes to SpiceGuard. Format: one section per version, dated, group
 Added / Changed / Fixed. This file is the single source of truth — the in-app changelog and the
 GitHub release notes are generated from it, never written separately.
 
+## [1.0.1] - 2026-11-29
+
+### Added
+
+- Storage panel breaks the config folder into separate rows — Config file, Extensions, Themes and
+  Custom apps — each with its own size and `open` shortcut. A single "Spicetify config" row hid
+  where the space actually goes.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

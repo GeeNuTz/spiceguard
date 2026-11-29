@@ -86,9 +86,13 @@ function readIni() {
   } catch {}
   return out;
 }
-function dirSize(dir) {
+function dirSize(target) {
+  try {
+    const st = fs.statSync(target);
+    if (st.isFile()) return { files: 1, bytes: st.size };
+  } catch { return { files: 0, bytes: 0 }; }
   let files = 0, bytes = 0;
-  for (const f of walk(dir)) { try { bytes += fs.statSync(f).size; files++; } catch {} }
+  for (const f of walk(target)) { try { bytes += fs.statSync(f).size; files++; } catch {} }
   return { files, bytes };
 }
 function accountInfo() {
@@ -111,7 +115,10 @@ function storageInfo() {
   const ls = webStateSources().filter((s) => s.dest.includes("local-storage"));
   const idb = webStateSources().filter((s) => s.dest.includes("indexeddb"));
   const rows = [
-    { key: "config", label: "Spicetify config", path: P.spiceCfg },
+    { key: "configfile", label: "Config file", path: path.join(P.spiceCfg, "config-xpui.ini") },
+    { key: "extensions", label: "Extensions", path: path.join(P.spiceCfg, "Extensions") },
+    { key: "themes", label: "Themes", path: path.join(P.spiceCfg, "Themes") },
+    { key: "apps", label: "Custom apps", path: path.join(P.spiceCfg, "CustomApps") },
     { key: "runtime", label: "Spicetify runtime", path: P.spiceHome },
   ];
   for (const s of ls) rows.push({ key: "localstorage", label: s.label, path: s.src });
