@@ -168,3 +168,18 @@ overshoot rollback, in-window acceptance, and the empty-state error.
   `apply` needs no sudo. On a stock install it would.
 - A restored LevelDB is read by Spotify on next start; a much newer Spotify may migrate/ignore it.
 - The UI binds `127.0.0.1` only and has no auth — it is a single-user local tool.
+
+## Credits & thanks
+
+- **Spicetify** — the client patching this tool guards — [spicetify.app](https://spicetify.app)
+- **`spicetify/cli` release notes** — the single source for the supported Spotify range; the ceiling
+  is parsed from them, never hardcoded
+- **flatpak**, **rclone**, **Node.js** — the plumbing it drives
+- **The Comfy theme** — the palette the UI borrows
+
+Thanks to the Spicetify maintainers for publishing a compatibility line in every release. Without
+it, the version ceiling would be guesswork — and this tool would be guessing with your install.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
