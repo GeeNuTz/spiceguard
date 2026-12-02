@@ -1,5 +1,12 @@
 # SpiceGuard
 
+> **Platform: Linux only.** SpiceGuard freezes and updates Spotify by driving **Flatpak**
+> (`flatpak mask`, `flatpak update --commit=…`). Flatpak does not exist on Windows or macOS, so
+> freeze / update / rollback cannot work there. On a non-Linux machine the tool now says so and exits
+> with status 2 instead of failing halfway through. Spicetify itself does run on macOS and Windows —
+> this tool does not.
+
+
 ![SpiceGuard UI](docs/screenshots/ui.png)
 
 Keeps Spotify inside the version window Spicetify supports, and snapshots everything that makes

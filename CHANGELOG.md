@@ -4,6 +4,20 @@ All notable changes to SpiceGuard. Format: one section per version, dated, group
 Added / Changed / Fixed. This file is the single source of truth — the in-app changelog and the
 GitHub release notes are generated from it, never written separately.
 
+## [1.0.2] - 2026-12-02
+
+### Fixed
+
+- **Says what it cannot do, instead of failing halfway.** SpiceGuard drives Spotify through Flatpak, which is
+  Linux only. On Windows and macOS it now exits immediately with status 2 and a plain explanation
+  ("This machine reports \"win32\"… Nothing has been changed.") rather than throwing `ENOENT` from a
+  `flatpak` call. `SPICEGUARD_ALLOW_UNSUPPORTED=1` bypasses the gate for experiments.
+- Missing `flatpak` on a Linux box is reported the same way.
+
+### Changed
+
+- README states the platform at the top. 43/43 e2e assertions still pass.
+
 ## [1.0.1] - 2026-11-29
 
 ### Added

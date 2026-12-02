@@ -1,12 +1,16 @@
 {
   "name": "spiceguard",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Keep Spotify inside the version window Spicetify supports, and snapshot everything that makes the setup yours.",
   "license": "MIT",
   "type": "module",
-  "bin": { "spiceguard": "src/spiceguard.mjs" },
-  "engines": { "node": ">=20" },
+  "bin": {
+    "spiceguard": "src/spiceguard.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "bash test/e2e.sh",
     "verify": "node tools/verify.mjs",

@@ -1055,7 +1055,35 @@ function usage() {
 Data: ${DATA_DIR}`;
 }
 
+/**
+ * SpiceGuard drives the Spotify *flatpak*: freeze = `flatpak mask`, update = `flatpak update`,
+ * rollback = `flatpak update --commit=…`. Flatpak exists on Linux only, so on Windows and macOS
+ * there is nothing for it to control — say that plainly instead of failing with ENOENT later.
+ */
+function assertSupportedPlatform() {
+  const platform = process.env.SPICEGUARD_FAKE_PLATFORM || process.platform;
+  const override = process.env.SPICEGUARD_ALLOW_UNSUPPORTED === "1";
+
+  if (platform !== "linux") {
+    console.error(
+      `SpiceGuard only works where Spotify is installed through Flatpak — that is Linux.\n` +
+      `This machine reports "${platform}", so freeze/update/rollback cannot work here.\n` +
+      `Nothing has been changed.`
+    );
+    if (!override) process.exit(2);
+    console.error("SPICEGUARD_ALLOW_UNSUPPORTED=1 set — continuing anyway; commands will fail.");
+  }
+
+  const fp = sh("flatpak", ["--version"]);
+  if (!fp.ok) {
+    console.error("SpiceGuard needs the `flatpak` command, and it is not installed. Nothing has been changed.");
+    if (!override) process.exit(2);
+  }
+}
+
 async function main() {
+  assertSupportedPlatform();
+
   const [cmd = "status", ...rest] = process.argv.slice(2);
   const flag = (n) => rest.includes(n);
   const value = (n) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
