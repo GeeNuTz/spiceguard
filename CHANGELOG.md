@@ -4,6 +4,17 @@ All notable changes to SpiceGuard. Format: one section per version, dated, group
 Added / Changed / Fixed. This file is the single source of truth — the in-app changelog and the
 GitHub release notes are generated from it, never written separately.
 
+## [1.1.1] - 2026-12-02
+
+### Fixed
+
+- **CI failed on 1.1.0**: `spiceguard changelog` (and any read-only command) exited 2 on a machine without
+  `flatpak`, which is exactly what a GitHub runner is. Flatpak is now checked only where it is used —
+  Spotify probes and freeze — so `changelog`, `version` and `help` work everywhere.
+- `freeze`/`unfreeze` go through the platform layer on every OS (Linux included), so a missing `flatpak` now reads
+  "flatpak is not installed — SpiceGuard needs it to freeze Spotify on Linux" instead of a raw `spawnSync ENOENT`.
+- `flatpak mask` gets 120 s instead of 20 s; on a real machine it takes ~5 s and was timing out intermittently.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
