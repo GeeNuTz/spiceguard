@@ -30,7 +30,14 @@ const linux = {
   appId: APP_ID,
   updateNote: "flatpak update with --commit rollback",
 
+  hasFlatpak() {
+    return sh("flatpak", ["--version"]).ok;
+  },
+
   info() {
+    if (!linux.hasFlatpak()) {
+      return { installed: false, version: null, commit: null, flavour: "none", note: "flatpak is not installed" };
+    }
     const r = sh("flatpak", ["info", APP_ID]);
     if (!r.ok) return { installed: false, version: null, commit: null, flavour: "flatpak" };
     const g = (k) => (r.out.match(new RegExp(`^\\s*${k}:\\s*(.+)$`, "m")) || [])[1]?.trim() ?? null;
@@ -43,15 +50,16 @@ const linux = {
   },
 
   freeze() {
+    if (!linux.hasFlatpak()) throw new Error("flatpak is not installed — SpiceGuard needs it to freeze Spotify on Linux");
     if (linux.isMasked()) return { frozen: true, already: true };
-    const r = sh("flatpak", ["mask", APP_ID]);
+    const r = sh("flatpak", ["mask", APP_ID], { timeout: 120000 });
     if (!r.ok) throw new Error(`flatpak mask failed: ${r.err}`);
     return { frozen: true };
   },
 
   unfreeze() {
     if (!linux.isMasked()) return { frozen: false, already: true };
-    const r = sh("flatpak", ["mask", "--remove", APP_ID]);
+    const r = sh("flatpak", ["mask", "--remove", APP_ID], { timeout: 120000 });
     if (!r.ok) throw new Error(`flatpak mask --remove failed: ${r.err}`);
     return { frozen: false };
   },

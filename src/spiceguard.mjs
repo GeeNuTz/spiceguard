@@ -425,12 +425,11 @@ async function status() {
 // ------------------------------------------------------------------- guard
 
 async function freeze() {
-  if (PLAT.name !== "linux") {
+  {
     const r = PLAT.freeze();
     note(r.already ? "already frozen" : "frozen: Spotify will not update on its own");
     return { masked: true, platform: PLAT.name, path: r.path };
   }
-  if (isMasked()) { note("already frozen"); return { masked: true }; }
   const r = sh("flatpak", ["mask", APP_ID]);
   if (!r.ok) throw new Error(`flatpak mask failed: ${r.err}`);
   note(`frozen: ${APP_ID} will not update on its own`);
@@ -438,12 +437,11 @@ async function freeze() {
 }
 
 async function unfreeze() {
-  if (PLAT.name !== "linux") {
+  {
     const r = PLAT.unfreeze();
     note(r.already ? "not frozen" : "unfrozen: Spotify may update again");
     return { masked: false, platform: PLAT.name };
   }
-  if (!isMasked()) { note("not frozen"); return { masked: false }; }
   const r = sh("flatpak", ["mask", "--remove", APP_ID]);
   if (!r.ok) throw new Error(`flatpak mask --remove failed: ${r.err}`);
   note("unfrozen: Spotify may update again (re-freeze when done)");
@@ -1093,14 +1091,8 @@ function assertSupportedPlatform() {
     process.exit(2);
   }
 
-  // Linux drives Flatpak; the other platforms do not need it.
-  if (platform === "linux") {
-    const fp = sh("flatpak", ["--version"]);
-    if (!fp.ok && process.env.SPICEGUARD_ALLOW_UNSUPPORTED !== "1") {
-      console.error("SpiceGuard on Linux needs the `flatpak` command, and it is not installed. Nothing has been changed.");
-      process.exit(2);
-    }
-  }
+  // Flatpak is checked where it is used (Spotify probes and freeze), not here:
+  // read-only commands must work on machines that do not have it, including CI.
 }
 
 async function main() {
