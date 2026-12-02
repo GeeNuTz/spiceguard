@@ -4,6 +4,25 @@ All notable changes to SpiceGuard. Format: one section per version, dated, group
 Added / Changed / Fixed. This file is the single source of truth — the in-app changelog and the
 GitHub release notes are generated from it, never written separately.
 
+## [1.1.0] - 2026-12-02
+
+### Added
+
+- **Windows and macOS support** behind a platform layer (`src/platform.mjs`):
+  - **Windows** — finds `%APPDATA%\Spotify\Spotify.exe`, reads its version, and freezes auto-updates by
+    replacing the `Update` folder with a file the updater cannot use. Detects the **Microsoft Store** build and
+    refuses, because Spicetify cannot patch a packaged app.
+  - **macOS** — reads `/Applications/Spotify.app`'s version; freezing is explicitly *not* implemented and says so
+    rather than pretending.
+  - **Linux** — unchanged: `flatpak mask`, `flatpak update --commit`.
+- Launchers: `spiceguard.cmd` (Windows), `spiceguard.sh` (Linux/macOS), plus the existing `npx spiceguard`.
+- Each platform keeps its data in the right place (`%APPDATA%\spiceguard`, `~/Library/Application Support/spiceguard`,
+  `~/.local/share/spiceguard`).
+
+### Changed
+
+- The "Linux only" gate is gone; only unknown platforms are refused.
+
 ## [1.0.2] - 2026-12-02
 
 ### Fixed

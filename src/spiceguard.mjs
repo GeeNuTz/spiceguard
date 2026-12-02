@@ -15,6 +15,7 @@
  *   ~/.local/share/spiceguard/backups/<id>/   manifest.json + files.tar.gz
  *   ~/.local/share/spiceguard/rollback/<ts>/  copy of what a restore replaced
  */
+import { platform as PLAT } from './platform.mjs';
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -32,7 +33,17 @@ const FALLBACK_RANGE = { min: "1.2.14", max: "1.3.8" };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.SPICEGUARD_HOME || os.homedir();
-const DATA_DIR = path.join(HOME, ".local/share/spiceguard");
+// Where a platform keeps tool data:
+//   linux  ~/.local/share/spiceguard
+//   win32  %APPDATA%\spiceguard
+//   darwin ~/Library/Application Support/spiceguard
+const DATA_ROOT =
+  process.platform === "win32"
+    ? path.join(process.env.APPDATA || path.join(HOME, "AppData", "Roaming"), "spiceguard")
+    : process.platform === "darwin"
+      ? path.join(HOME, "Library", "Application Support", "spiceguard")
+      : path.join(HOME, ".local/share/spiceguard");
+const DATA_DIR = process.env.SPICEGUARD_DATA || DATA_ROOT;
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
 const ROLLBACK_DIR = path.join(DATA_DIR, "rollback");
 const STATE_FILE = path.join(DATA_DIR, "state.json");
@@ -293,6 +304,7 @@ function bytesHuman(n) {
 // ------------------------------------------------------------------ probes
 
 function spotifyInfo() {
+  if (PLAT.name !== "linux") return PLAT.info();
   const r = sh("flatpak", ["info", APP_ID]);
   if (!r.ok) return { installed: false, version: null, commit: null };
   const g = (k) => (r.out.match(new RegExp(`^\\s*${k}:\\s*(.+)$`, "m")) || [])[1]?.trim() ?? null;
@@ -307,11 +319,13 @@ function spicetifyVersion() {
 }
 
 function isMasked() {
+  if (PLAT.name !== "linux") return PLAT.isMasked();
   const r = sh("flatpak", ["mask"]);
   return r.ok && r.out.split("\n").some((l) => l.trim() === APP_ID);
 }
 
 function spotifyRunning() {
+  if (PLAT.name !== "linux") return PLAT.running();
   const r = sh("pgrep", ["-f", `${APP_ID}|spotify`]);
   return r.ok && r.out.length > 0;
 }
@@ -411,6 +425,11 @@ async function status() {
 // ------------------------------------------------------------------- guard
 
 async function freeze() {
+  if (PLAT.name !== "linux") {
+    const r = PLAT.freeze();
+    note(r.already ? "already frozen" : "frozen: Spotify will not update on its own");
+    return { masked: true, platform: PLAT.name, path: r.path };
+  }
   if (isMasked()) { note("already frozen"); return { masked: true }; }
   const r = sh("flatpak", ["mask", APP_ID]);
   if (!r.ok) throw new Error(`flatpak mask failed: ${r.err}`);
@@ -419,6 +438,11 @@ async function freeze() {
 }
 
 async function unfreeze() {
+  if (PLAT.name !== "linux") {
+    const r = PLAT.unfreeze();
+    note(r.already ? "not frozen" : "unfrozen: Spotify may update again");
+    return { masked: false, platform: PLAT.name };
+  }
   if (!isMasked()) { note("not frozen"); return { masked: false }; }
   const r = sh("flatpak", ["mask", "--remove", APP_ID]);
   if (!r.ok) throw new Error(`flatpak mask --remove failed: ${r.err}`);
@@ -1062,22 +1086,20 @@ Data: ${DATA_DIR}`;
  */
 function assertSupportedPlatform() {
   const platform = process.env.SPICEGUARD_FAKE_PLATFORM || process.platform;
-  const override = process.env.SPICEGUARD_ALLOW_UNSUPPORTED === "1";
+  const known = ["linux", "win32", "darwin"];
 
-  if (platform !== "linux") {
-    console.error(
-      `SpiceGuard only works where Spotify is installed through Flatpak — that is Linux.\n` +
-      `This machine reports "${platform}", so freeze/update/rollback cannot work here.\n` +
-      `Nothing has been changed.`
-    );
-    if (!override) process.exit(2);
-    console.error("SPICEGUARD_ALLOW_UNSUPPORTED=1 set — continuing anyway; commands will fail.");
+  if (!known.includes(platform)) {
+    console.error(`SpiceGuard does not know how to manage Spotify on "${platform}". Nothing has been changed.`);
+    process.exit(2);
   }
 
-  const fp = sh("flatpak", ["--version"]);
-  if (!fp.ok) {
-    console.error("SpiceGuard needs the `flatpak` command, and it is not installed. Nothing has been changed.");
-    if (!override) process.exit(2);
+  // Linux drives Flatpak; the other platforms do not need it.
+  if (platform === "linux") {
+    const fp = sh("flatpak", ["--version"]);
+    if (!fp.ok && process.env.SPICEGUARD_ALLOW_UNSUPPORTED !== "1") {
+      console.error("SpiceGuard on Linux needs the `flatpak` command, and it is not installed. Nothing has been changed.");
+      process.exit(2);
+    }
   }
 }
 

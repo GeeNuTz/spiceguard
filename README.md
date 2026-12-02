@@ -1,10 +1,16 @@
 # SpiceGuard
 
-> **Platform: Linux only.** SpiceGuard freezes and updates Spotify by driving **Flatpak**
-> (`flatpak mask`, `flatpak update --commit=…`). Flatpak does not exist on Windows or macOS, so
-> freeze / update / rollback cannot work there. On a non-Linux machine the tool now says so and exits
-> with status 2 instead of failing halfway through. Spicetify itself does run on macOS and Windows —
-> this tool does not.
+> **Platform support**
+>
+> | OS | Spotify from | freeze | version window | backups |
+> |---|---|---|---|---|
+> | **Linux** | Flatpak (`com.spotify.Client`) | `flatpak mask` | yes | yes |
+> | **Windows** | spotify.com installer — **not** the Microsoft Store build | blocks `%APPDATA%\Spotify\Update` | yes | yes |
+> | **macOS** | /Applications/Spotify.app | **not supported** (Squirrel updater not blocked) | yes | yes |
+>
+> Spicetify itself does not work with Microsoft Store Spotify, so SpiceGuard says so instead of patching
+> something that cannot be patched. Launch with `spiceguard.cmd` (Windows), `./spiceguard.sh` (Linux/macOS)
+> or `npx spiceguard`.
 
 
 ![SpiceGuard UI](docs/screenshots/ui.png)
